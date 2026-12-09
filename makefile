@@ -119,6 +119,13 @@ MARKET_DAYS  ?= 30
 # 涨停板池参数（scripts/fetch_zt_pool.py，东财涨停/炸板/跌停，输出 data/zt_pool/）
 # 注意: 东财接口仅返回调用当日数据，需每天执行积累（DATE 仅作参考，归档以接口实际日期为准）
 ZT_OUT  ?= data/zt_pool
+
+# 反倍盈股票池参数（scripts/fetch_fanbei_data.py，近3年前复权日线，输出 data/analysis/fanbei/）
+FANBEI_POOL  ?= data/analysis/fanbei/fanbei.csv
+FANBEI_OUT   ?= data/analysis/fanbei
+FANBEI_YEARS ?= 3
+FANBEI_CODES ?=   # 逗号分隔，只拉指定代码（测试用）
+FANBEI_FORCE ?=   # =1 强制重拉已存在的文件
 ZT_DATE ?= $(TODAY)
 
 # 开盘啦参数（凭证在 .env）：DATE_YD=YYYY-MM-DD 历史竞价异动；PAGES 实时龙虎榜页数；LHB_START/LHB_END 区间(HHMM)
@@ -133,7 +140,7 @@ GG_FROM  ?=
 GG_TO    ?=
 GG_FORCE ?=
 
-.PHONY: today all_for_day fetch-limit fetch-limit-info fetch-sector fetch-ticai fetch-ticai-full fetch-ticai-detail fetch-granville fetch-tick fetch-ticks-json fetch-market fetch-market-history fetch-zt-pool fetch-yidong fetch-lhb fetch-gonggao web web-dev web-build web-install chat-install chat-server
+.PHONY: today all_for_day fetch-limit fetch-limit-info fetch-sector fetch-ticai fetch-ticai-full fetch-ticai-detail fetch-granville fetch-tick fetch-ticks-json fetch-market fetch-market-history fetch-fanbei fetch-zt-pool fetch-yidong fetch-lhb fetch-gonggao web web-dev web-build web-install chat-install chat-server
 
 # fetch-limit:
 # 	$(PYTHON) scripts/fetch_limit_data.py $(N) $(OUT)
@@ -200,6 +207,19 @@ fetch-market:
 
 fetch-market-history:
 	$(PYTHON) scripts/fetch_market_history.py --days $(MARKET_DAYS) --output-dir $(MARKET_OUT)
+
+# 反倍盈股票池：拉取股票池每家公司近 N 年前复权日线（东财，沪深北通用）
+#   make fetch-fanbei                        # 全量 543 家，约 10 分钟，已存在自动跳过
+#   make fetch-fanbei CODES=002583,600611    # 只拉指定代码（测试用）
+#   make fetch-fanbei FORCE=1                # 已存在的也重拉
+#   make fetch-fanbei YEARS=2                # 改为近 2 年
+fetch-fanbei:
+	$(PYTHON) scripts/fetch_fanbei_data.py \
+		--pool $(FANBEI_POOL) \
+		--out $(FANBEI_OUT) \
+		--years $(FANBEI_YEARS) \
+		$(if $(FANBEI_CODES),--codes $(FANBEI_CODES)) \
+		$(if $(FANBEI_FORCE),--force)
 
 # 涨停板池（东财）：涨停 + 炸板 + 跌停 三池，按天归档 data/zt_pool/zt_pool_YYYYMMDD.json
 # 接口仅返回调用当日数据，建议加入每日例程（如 make today）积累历史
