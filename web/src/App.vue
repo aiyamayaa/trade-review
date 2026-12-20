@@ -20,6 +20,7 @@ import ZtPoolView from './views/ZtPoolView.vue';
 import YidongView from './views/YidongView.vue';
 import LhbRealtimeView from './views/LhbRealtimeView.vue';
 import GonggaoView from './views/GonggaoView.vue';
+import NewsToast from './components/NewsToast.vue';
 
 // 导航分组配置：label = 大类名，items = 子类（key 对应视图 tab）
 const navGroups = [
@@ -83,6 +84,13 @@ function toggleGroup(label) {
 const expandedItems = computed(
   () => navGroups.find((g) => g.label === expandedGroup.value)?.items || []
 );
+
+// 新闻弹窗被点击：切到电报页，并把目标条目交给电报页在列表就绪后滚动定位
+const pendingNewsId = ref('');
+function openNews(item) {
+  pendingNewsId.value = item ? String(item.id) : '';
+  tab.value = 'telegraph';
+}
 </script>
 
 <template>
@@ -162,7 +170,8 @@ const expandedItems = computed(
       <TickView v-if="tab === 'tick'" />
       <LinksView v-if="tab === 'links'" />
       <MeetingView v-if="tab === 'meeting'" />
-      <TelegraphView v-if="tab === 'telegraph'" />
+      <TelegraphView v-if="tab === 'telegraph'" :scroll-to-id="pendingNewsId" />
     </main>
+    <NewsToast @open="openNews" />
   </div>
 </template>

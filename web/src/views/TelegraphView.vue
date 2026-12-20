@@ -1,6 +1,9 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { fetchTelegraph, fetchTelegraphDates, fetchTelegraphHistory, exportDocPdf } from '../api.js';
+
+// 新闻弹窗被点击时传入的目标条目 id；为空表示不定位
+const props = defineProps({ scrollToId: { type: String, default: '' } });
 
 // 财联社电报页：实时拉取（后端调 scripts/cls_telegraph.py，60s 缓存）
 const CATEGORIES = [
@@ -115,10 +118,26 @@ async function exportPdf() {
 }
 
 onMounted(() => {
-  load();
+  load().then(revealPending);
   loadHistoryDates();
 });
 onBeforeUnmount(stopTimer);
+
+// 列表里还没有目标条目时先重新拉一次，再滚动到该条
+async function revealPending() {
+  const id = props.scrollToId;
+  if (!id) return;
+  await nextTick();
+  const find = () => document.getElementById(`tg-${id}`);
+  let el = find();
+  if (!el && !historyDate.value && !category.value && !loading.value) {
+    await load();
+    await nextTick();
+    el = find();
+  }
+  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+watch(() => props.scrollToId, revealPending);
 
 async function loadHistoryDates() {
   try {
@@ -322,6 +341,7 @@ const levelACount = computed(() => items.value.filter((i) => i.level === 'A').le
         <div
           v-for="it in items"
           :key="it.id"
+          :id="'tg-' + it.id"
           class="tg-item"
           :class="{ 'tg-red': it.level === 'A', 'tg-not-today': !isToday(it.ctime), 'tg-picked': selectedMap.has(it.id) }"
         >
